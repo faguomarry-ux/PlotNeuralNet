@@ -1,0 +1,96 @@
+# Edit this file, then run:
+#   python -m plotneuralnet render examples/ModernPINN/navier_stokes.toml
+
+[diagram]
+title = "PINN for cylinder-wake inverse flow"
+subtitle = "Inspired by the continuous-time Navier-Stokes example in Raissi et al. (2019)"
+theme = "ocean"
+
+[[nodes]]
+id = "measurements"
+kind = "data"
+title = "Sparse wake measurements"
+subtitle = "$1\\%$ of $u(t,x,y),v(t,x,y)$"
+badge = "DATA"
+column = 0
+row = 0
+width = 3.7
+
+[[nodes]]
+id = "pinn"
+kind = "network"
+title = "Physics-informed MLP"
+subtitle = "$9 \\times 20$: $(t,x,y)\\mapsto(\\psi,p)$"
+column = 1
+row = 0
+width = 3.7
+
+[[nodes]]
+id = "velocity"
+kind = "field"
+title = "Velocity and pressure"
+subtitle = "$u=\\psi_y,\\;v=-\\psi_x,\\;p$"
+column = 2
+row = 0
+
+[[nodes]]
+id = "ns"
+kind = "operator"
+title = "Incompressible NS"
+subtitle = "$\\mathbf{u}_t+\\lambda_1(\\mathbf{u}\\cdot\\nabla)\\mathbf{u}+\\nabla p-\\lambda_2\\nabla^2\\mathbf{u}=0$"
+column = 2
+row = 1
+width = 6.8
+
+[[nodes]]
+id = "loss"
+kind = "loss"
+title = "Data + physics objective"
+subtitle = "$\\mathcal{L}=\\mathcal{L}_{u,v}+\\mathcal{L}_{f,g}$"
+column = 0.6
+row = 1
+
+[[nodes]]
+id = "inverse"
+kind = "parameter"
+title = "Recovered quantities"
+subtitle = "$p(t,x,y),\\;\\lambda_1,\\;\\lambda_2$"
+badge = "OUTPUT"
+column = 3
+row = 0
+
+[[edges]]
+from = "measurements"
+to = "pinn"
+style = "data"
+label = "train"
+
+[[edges]]
+from = "pinn"
+to = "velocity"
+
+[[edges]]
+from = "velocity"
+to = "ns"
+style = "physics"
+
+[[edges]]
+from = "ns"
+to = "loss"
+style = "gradient"
+
+[[edges]]
+from = "measurements"
+to = "loss"
+style = "data"
+
+[[edges]]
+from = "loss"
+to = "pinn"
+style = "feedback"
+route = "bend-right"
+
+[[edges]]
+from = "velocity"
+to = "inverse"
+label = "infer"

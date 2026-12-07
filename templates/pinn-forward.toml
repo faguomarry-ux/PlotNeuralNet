@@ -1,0 +1,85 @@
+[diagram]
+title = "Forward PINN workflow"
+subtitle = "A compact template for nonlinear PDE solution"
+theme = "sunset"
+
+[[nodes]]
+id = "domain"
+kind = "domain"
+title = "Problem definition"
+subtitle = "$\\Omega$, IC/BC and PDE"
+column = 0
+row = 0
+
+[[nodes]]
+id = "points"
+kind = "samples"
+title = "Collocation points"
+subtitle = "$\\{\\mathbf{x}_f^i,t_f^i\\}_{i=1}^{N_f}$"
+column = 1
+row = 0
+
+[[nodes]]
+id = "net"
+kind = "network"
+title = "Neural field"
+subtitle = "$u_\\theta(t,\\mathbf{x})$"
+column = 2
+row = 0
+
+[[nodes]]
+id = "pde"
+kind = "operator"
+title = "PDE residual"
+subtitle = "$f_\\theta=u_t+\\mathcal{N}[u_\\theta]$"
+column = 2
+row = 1
+
+[[nodes]]
+id = "loss"
+kind = "loss"
+title = "Constrained objective"
+subtitle = "$\\mathcal{L}_{IC}+\\mathcal{L}_{BC}+\\mathcal{L}_{PDE}$"
+column = 1
+row = 1
+width = 3.8
+
+[[nodes]]
+id = "solution"
+kind = "field"
+title = "Continuous solution"
+subtitle = "$u_\\theta(t,\\mathbf{x})$ anywhere in the domain"
+column = 3
+row = 0
+width = 3.8
+
+[[edges]]
+from = "domain"
+to = "points"
+style = "data"
+
+[[edges]]
+from = "points"
+to = "net"
+style = "data"
+
+[[edges]]
+from = "net"
+to = "pde"
+style = "physics"
+
+[[edges]]
+from = "pde"
+to = "loss"
+style = "gradient"
+
+[[edges]]
+from = "loss"
+to = "net"
+style = "feedback"
+route = "bend-right"
+
+[[edges]]
+from = "net"
+to = "solution"
+

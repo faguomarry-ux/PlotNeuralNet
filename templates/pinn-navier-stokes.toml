@@ -1,0 +1,163 @@
+[diagram]
+title = "Physics-informed learning for incompressible flow"
+subtitle = "Sparse observations + Navier-Stokes constraints + automatic differentiation"
+theme = "ocean"
+column_gap = 4.35
+row_gap = 2.65
+
+[[nodes]]
+id = "domain"
+kind = "domain"
+title = "Space-time domain"
+subtitle = "$\\Omega \\times [0,T]$, walls and cylinder"
+badge = "CFD"
+column = 0
+row = 0
+
+[[nodes]]
+id = "samples"
+kind = "samples"
+title = "Training points"
+subtitle = "$\\{t_i,x_i,y_i,u_i,v_i\\}$ + collocation"
+column = 1
+row = 0
+width = 3.6
+
+[[nodes]]
+id = "network"
+kind = "network"
+title = "Coordinate MLP"
+subtitle = "$(t,x,y) \\mapsto (\\psi,p)$"
+badge = "PINN"
+column = 2
+row = 0
+
+[[nodes]]
+id = "fields"
+kind = "field"
+title = "Differentiable fields"
+subtitle = "$u=\\psi_y,\\;v=-\\psi_x,\\;p$"
+column = 3.5
+row = 0
+
+[[nodes]]
+id = "autodiff"
+kind = "operator"
+title = "Automatic derivatives"
+subtitle = "$u_t,\\nabla u,\\nabla^2u,\\ldots$"
+column = 1.75
+row = 1
+width = 3.65
+
+[[nodes]]
+id = "residual"
+kind = "operator"
+title = "Momentum residuals"
+subtitle = "$f_u=0,\\;f_v=0,\\;\\nabla\\!\\cdot\\mathbf{u}=0$"
+column = 3.5
+row = 1
+width = 3.8
+
+[[nodes]]
+id = "data_loss"
+kind = "loss"
+title = "Observation loss"
+subtitle = "$\\mathcal{L}_{data}$"
+column = 1
+row = 2
+
+[[nodes]]
+id = "physics_loss"
+kind = "loss"
+title = "Physics loss"
+subtitle = "$\\mathcal{L}_{PDE}+\\mathcal{L}_{BC/IC}$"
+column = 3.5
+row = 2
+
+[[nodes]]
+id = "objective"
+kind = "solver"
+title = "Joint objective"
+subtitle = "$\\min_{\\theta,\\lambda}\\; w_d\\mathcal{L}_{data}+w_f\\mathcal{L}_{physics}$"
+column = 2.25
+row = 3
+width = 4.2
+
+[[nodes]]
+id = "parameters"
+kind = "parameter"
+title = "Identified physics"
+subtitle = "$\\lambda_1$ convection, $\\lambda_2=1/Re$"
+badge = "INVERSE"
+column = 3.5
+row = 3
+width = 3.7
+
+[[edges]]
+from = "domain"
+to = "samples"
+label = "sample"
+style = "data"
+
+[[edges]]
+from = "samples"
+to = "network"
+label = "coordinates"
+style = "data"
+
+[[edges]]
+from = "network"
+to = "fields"
+label = "predict"
+
+[[edges]]
+from = "fields"
+to = "autodiff"
+style = "physics"
+route = "bend-right"
+
+[[edges]]
+from = "autodiff"
+to = "residual"
+style = "physics"
+
+[[edges]]
+from = "samples"
+to = "data_loss"
+style = "data"
+
+[[edges]]
+from = "residual"
+to = "physics_loss"
+style = "physics"
+
+[[edges]]
+from = "data_loss"
+to = "objective"
+style = "gradient"
+
+[[edges]]
+from = "physics_loss"
+to = "objective"
+style = "gradient"
+
+[[edges]]
+from = "objective"
+to = "network"
+label = "backpropagate"
+style = "feedback"
+route = "bend-right"
+
+[[edges]]
+from = "objective"
+to = "parameters"
+label = "infer"
+style = "feedback"
+
+[[groups]]
+title = "NEURAL APPROXIMATION"
+nodes = ["network", "fields"]
+
+[[groups]]
+title = "PHYSICS CONSTRAINT"
+nodes = ["autodiff", "residual", "physics_loss"]

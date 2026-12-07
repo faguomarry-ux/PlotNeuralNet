@@ -1,0 +1,129 @@
+"""Command line interface: one command from TOML to publication assets."""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from .spec import load_spec
+from .tikz import render_tex
+
+
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = ROOT / "templates"
+FORMATS = ("tex", "pdf", "svg", "png")
+
+
+def _run(command: list[str], cwd: Path) -> None:
+    try:
+        subprocess.run(command, cwd=cwd, check=True, text=True, capture_output=True)
+    except FileNotFoundError as exc:
+        raise RuntimeError(f"Required tool '{command[0]}' was not found on PATH") from exc
+    except subprocess.CalledProcessError as exc:
+        details = (exc.stdout or "") + (exc.stderr or "")
+        raise RuntimeError(f"Command failed: {' '.join(command)}\n{details[-4000:]}") from exc
+
+
+def compile_assets(tex_path: Path, formats: set[str], dpi: int = 220) -> list[Path]:
+    produced = [tex_path]
+    if formats == {"tex"}:
+        return produced
+
+    _run(["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error", tex_path.name], tex_path.parent)
+    pdf_path = tex_path.with_suffix(".pdf")
+    produced.append(pdf_path)
+
+    if "svg" in formats:
+        svg_path = tex_path.with_suffix(".svg")
+        # Poppler handles current Ghostscript releases more reliably than
+        # dvisvgm's optional PDF backend on Windows.
+        _run(["pdftocairo", "-svg", pdf_path.name, svg_path.name], tex_path.parent)
+        produced.append(svg_path)
+
+    if "png" in formats:
+        prefix = tex_path.with_suffix("")
+        _run(["pdftoppm", "-singlefile", "-png", "-r", str(dpi), pdf_path.name, prefix.name], tex_path.parent)
+        produced.append(tex_path.with_suffix(".png"))
+
+    for suffix in (".aux", ".fdb_latexmk", ".fls", ".log", ".out"):
+        temporary = tex_path.with_suffix(suffix)
+        if temporary.exists():
+            temporary.unlink()
+
+    if "pdf" not in formats:
+        produced = [path for path in produced if path.suffix != ".pdf"]
+    return produced
+
+
+def command_render(args: argparse.Namespace) -> int:
+    spec_path = Path(args.spec).resolve()
+    diagram = load_spec(spec_path)
+    output = Path(args.output).resolve() if args.output else spec_path.with_suffix("")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    tex_path = output.with_suffix(".tex")
+    tex_path.write_text(render_tex(diagram), encoding="utf-8")
+    formats = set(args.format or FORMATS)
+    formats.add("tex")
+    assets = compile_assets(tex_path, formats, args.dpi)
+    print("Generated:")
+    for asset in assets:
+        if asset.exists() and (asset.suffix.lstrip(".") in formats):
+            print(f"  {asset}")
+    return 0
+
+
+def command_init(args: argparse.Namespace) -> int:
+    source = TEMPLATES / f"{args.template}.toml"
+    if not source.exists():
+        choices = ", ".join(path.stem for path in sorted(TEMPLATES.glob("*.toml")))
+        raise ValueError(f"Unknown template '{args.template}'. Available: {choices}")
+    destination = Path(args.destination).resolve()
+    if destination.exists() and not args.force:
+        raise FileExistsError(f"'{destination}' already exists; pass --force to replace it")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination)
+    print(f"Created {destination}")
+    print(f"Next: pnn render {destination}")
+    return 0
+
+
+def command_list(_: argparse.Namespace) -> int:
+    for path in sorted(TEMPLATES.glob("*.toml")):
+        spec = load_spec(path)
+        print(f"{path.stem:22} {spec.title}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="pnn", description="Modern PlotNeuralNet for PINNs and scientific ML")
+    parser.add_argument("--version", action="version", version="%(prog)s 2.0.0")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    render = commands.add_parser("render", help="render TOML to TeX/PDF/SVG/PNG")
+    render.add_argument("spec", help="input TOML specification")
+    render.add_argument("-o", "--output", help="output path without extension")
+    render.add_argument("-f", "--format", action="append", choices=FORMATS, help="format to emit; repeat as needed (default: all)")
+    render.add_argument("--dpi", type=int, default=220, help="PNG resolution (default: 220)")
+    render.set_defaults(func=command_render)
+
+    init = commands.add_parser("init", help="copy a research-ready starter template")
+    init.add_argument("template", help="template name")
+    init.add_argument("destination", nargs="?", default="diagram.toml")
+    init.add_argument("--force", action="store_true")
+    init.set_defaults(func=command_init)
+
+    listing = commands.add_parser("list-templates", help="show included templates")
+    listing.set_defaults(func=command_list)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        args = build_parser().parse_args(argv)
+        return args.func(args)
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
