@@ -3,6 +3,7 @@
 *.log
 *.synctex.gz
 *.fdb_latexmk
+/main.xdv
 *.fls
 *.out
 

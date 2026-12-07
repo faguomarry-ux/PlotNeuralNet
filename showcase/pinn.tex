@@ -1,0 +1,40 @@
+\sheet{正向 PINN：隐藏层到连续解场}{以标量 PDE 为例。坐标网络把时空点映到解值。训练时分别在域内配点、初始点和边界点调用同一网络，构造各自的约束。}
+\begin{center}
+\begin{tikzpicture}
+  \node[tensor] (x) at (0,1) {坐标 $(t,\mathbf{x})$};
+  \node[block] (hidden) at (5.2,1) {全连接层与光滑激活 $\times L$\\$h_{\ell+1}=\sigma(W_\ell h_\ell+b_\ell)$};
+  \node[tensor] (u) at (10.8,1) {线性读出\\$u_\theta(t,\mathbf{x})$};
+  \node[cond] (ad) at (16.4,2.7) {域内配点：自动微分\\$f_\theta=\partial_t u_\theta+\mathcal N[u_\theta]$};
+  \node[cond] (ic) at (16.4,-1) {初始点与边界点\\与给定初值、边界条件比较};
+  \node[merge] (loss) at (10.8,-3.4) {合并损失\\$\mathcal L_f+\mathcal L_{\rm IC}+\mathcal L_{\rm BC}$};
+  \draw[wire] (x)--(hidden);\draw[wire] (hidden)--(u);
+  \draw[wire] (u.east)--(ad.west);\draw[wire] (u.east)--(ic.west);
+  \draw[wire] (ad.east) -- ++(.65,0) |- (loss.east);
+  \draw[wire] (ic.south) |- ([yshift=2mm]loss.east);
+\end{tikzpicture}
+\end{center}
+\detail{训练与查询}{训练时残差通过自动微分回传至网络参数。查询任意坐标处的解值时，只需执行从坐标输入到线性读出的前向传播。}
+\source{按正问题模板展开坐标网络，隐藏层仅示意。}{\path{templates/pinn-forward.toml}}
+
+\sheet{反问题 PINN：流函数与压力的双输出}{圆柱尾流反问题中，同一个坐标网络同时输出流函数与压力，并与待反演系数一同优化。}
+\begin{center}
+\begin{tikzpicture}
+  \node[tensor] (coord) at (0,1.5) {坐标 $(t,x,y)$};
+  \node[block] (mlp) at (5,1.5) {坐标 MLP\\共享隐藏层};
+  \node[tensor] (psi) at (10.1,2.7) {流函数 $\psi_\theta$};
+  \node[tensor] (p) at (10.1,.3) {压力 $p_\theta$};
+  \node[cond] (vel) at (15.7,2.7) {自动微分\\$u=\psi_y,\quad v=-\psi_x$};
+  \node[cond] (pde) at (15.7,.3) {动量残差 $f_u,f_v$};
+  \node[tensor] (param) at (10.1,-2) {待估系数 $\lambda_1,\lambda_2$};
+  \node[merge] (loss) at (15.7,-3.8) {物理残差平方损失};
+  \node[merge] (obs) at (5,-3.8) {速度观测数据损失};
+  \draw[wire] (coord)--(mlp);
+  \foreach \s in {psi,p}\draw[wire] (mlp.east)--(\s.west);
+  \draw[wire] (psi)--(vel);\draw[wire] (p)--(pde);\draw[wire] (vel)--(pde);
+  \draw[signal] (param.east) -| ([xshift=-.55cm]pde.south);
+  \draw[wire] (pde)--(loss);
+  \draw[signal] (vel.east) -- ++(.85,0) coordinate (turn) -- (turn |- 0,-4.85) -| (obs.south);
+\end{tikzpicture}
+\end{center}
+\detail{结构约束}{在混合偏导可交换时，流函数表示直接给出 $u_x+v_y=0$。训练用观测损失匹配速度，同时用动量残差约束速度、压力及系数。}
+\source{按不可压缩流动模板展开网络输出与损失分支。}{\path{templates/pinn-navier-stokes.toml}}

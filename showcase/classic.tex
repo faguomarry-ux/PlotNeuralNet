@@ -1,0 +1,38 @@
+\sheet{卷积分类器：沿深度读特征图}{仓库中三种分类器都将空间特征映射到类别得分。先看每次池化前后的空间尺寸，再看卷积组的通道数和全连接层的宽度。}
+\begin{center}
+\galleryfig{.36\linewidth}{4.1cm}{examples/LeNet/lenet.pdf}\hfill
+\galleryfig{.60\linewidth}{4.1cm}{examples/VGG16/vgg16.pdf}
+\par\smallskip
+\makebox[.36\linewidth]{LeNet}\hfill\makebox[.60\linewidth]{VGG16}\par\bigskip
+\includegraphics[width=.95\linewidth,height=3.8cm,keepaspectratio]{examples/AlexNet/alexnet.pdf}\par
+AlexNet
+\end{center}
+\source{原图与对应的可编辑 TikZ 源码同目录。}{\path{examples/LeNet/}\quad\path{examples/AlexNet/}\quad\path{examples/VGG16/}}
+
+\sheet{像素预测：FCN 的两种融合尺度}{顺着卷积主干读到分类得分图，再追踪上采样的步长。FCN-8s 还从较浅的特征层接入预测支路。}
+\begin{center}
+\includegraphics[width=.86\linewidth,height=4.35cm,keepaspectratio]{examples/fcn32s/fcn32.pdf}\par
+FCN-32s\par\medskip
+\includegraphics[width=.86\linewidth,height=4.35cm,keepaspectratio]{examples/fcn8s/fcn8.pdf}\par
+FCN-8s
+\end{center}
+\source{原图及输入图像见各示例目录。}{\path{examples/fcn32s/}\quad\path{examples/fcn8s/}}
+
+\sheet{U-Net：同一类跳连的两种布局}{水平展开更容易看到层的先后次序，U 形布局把同尺度的编码端与解码端放在相邻高度。沿长连线可辨认特征的复制与融合。}
+\begin{center}
+\galleryfig{.51\linewidth}{8.0cm}{examples/Unet/Unet.pdf}\hfill
+\galleryfig{.46\linewidth}{8.0cm}{examples/Unet_Ushape/Unet_ushape.pdf}
+\par\smallskip
+\makebox[.51\linewidth]{水平布局}\hfill\makebox[.46\linewidth]{U 形布局}
+\end{center}
+\source{两种布局使用仓库现有 PDF。}{\path{examples/Unet/}\quad\path{examples/Unet_Ushape/}}
+
+\sheet{侧输出与损失层：HED、SoftmaxLoss}{HED 从多个深度引出侧输出并进行融合。右图单独展示仓库提供的 SoftmaxLoss 图层，可作为损失模块的绘制示例。}
+\begin{center}
+\galleryfig{.65\linewidth}{7.5cm}{examples/HED/HED.pdf}\hfill
+\galleryfig{.31\linewidth}{5.2cm}{examples/SoftmaxLoss/SoftmaxLoss.pdf}
+\par\smallskip
+\makebox[.65\linewidth]{HED 的多尺度分支}\hfill\makebox[.31\linewidth]{SoftmaxLoss 图层}
+\end{center}
+\detail{绘图接口}{上述示例复用 \path{layers/} 的立体图层。用 Python 描述结构可参考 \path{pyexamples/test_simple.py} 与 \path{pyexamples/unet.py}。}
+\source{原图与项目起源。}{\path{examples/HED/}\quad\path{examples/SoftmaxLoss/}\quad\href{https://github.com/HarisIqbal88/PlotNeuralNet}{HarisIqbal88/PlotNeuralNet}}

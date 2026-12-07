@@ -6,6 +6,14 @@
 
 原项目采用 MIT 许可证，版权署名为 `Copyright (c) 2018 HarisIqbal88`。引用原始绘图库时可使用上游发布的 DOI。[许可证](LICENSE) · [原项目 DOI](https://doi.org/10.5281/zenodo.2526396)
 
+## TeX 网络结构图册
+
+图册从 Transformer 的残差连接、交叉注意力和单头张量运算开始，随后展开 DiT、扩散 U-Net 与时间条件向量场，并收录经典 CNN、PINN 和生成模型工作流。[阅读 PDF](main.pdf) · [主文件](main.tex) · [分节源码](showcase/)
+
+在仓库根目录运行 `latexmk -xelatex main.tex` 即可编译。使用带有 CTeX、Fandol 字体、TikZ 和 latexmk 的 TeX Live 环境即可。展示所需的示例插图已随仓库提供。
+
+主文件通过 `\input{showcase/transformer}` 等语句指定各节顺序。要添加模型，在 `showcase/` 新建一个只含正文和 TikZ 图的 `.tex` 文件，再在 `main.tex` 的相应位置加入一行 `\input`。共用的节点与连线样式位于 [style.tex](showcase/style.tex)。
+
 ## 生成模型图集
 
 | 模型与模板 | 图中展示的过程 | 方法来源 |

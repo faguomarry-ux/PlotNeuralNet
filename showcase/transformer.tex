@@ -1,0 +1,28 @@
+\sheet{Transformer 编码器与解码器}{从下向上读图。左列把长度为 $S$ 的源序列编码为记忆 $M$，右列在已知目标前缀的条件下预测下一个词。}
+\begin{center}
+\begin{tikzpicture}[block/.append style={minimum width=5.5cm},y=.94cm]
+  \node[tensor] (src) at (0,0) {源词嵌入 $+$ 位置编码};
+  \node[block] (self) at (0,1.45) {多头自注意力};
+  \node[merge] (n1) at (0,2.55) {残差相加 $+$ LayerNorm};
+  \node[block] (ff) at (0,3.7) {逐位置前馈网络};
+  \node[merge] (n2) at (0,4.8) {残差相加 $+$ LayerNorm};
+  \node[tensor] (mem) at (0,6.25) {编码器记忆 $M\in\mathbb R^{S\times d}$};
+  \node[tensor] (tgt) at (11,0) {右移目标词嵌入 $+$ 位置编码};
+  \node[block] (mask) at (11,1.05) {带因果掩码的多头自注意力};
+  \node[merge] (d1) at (11,2.1) {残差相加 $+$ LayerNorm};
+  \node[cond] (cross) at (11,3.15) {编码器--解码器交叉注意力};
+  \node[merge] (d2) at (11,4.2) {残差相加 $+$ LayerNorm};
+  \node[block] (dff) at (11,5.25) {逐位置前馈网络};
+  \node[merge] (d3) at (11,6.3) {残差相加 $+$ LayerNorm};
+  \node[tensor] (out) at (11,7.55) {词表投影 $+$ softmax};
+  \foreach \a/\b in {src/self,self/n1,n1/ff,ff/n2,n2/mem,tgt/mask,mask/d1,d1/cross,cross/d2,d2/dff,dff/d3,d3/out}
+    \draw[wire] (\a) -- (\b);
+  \foreach \a/\b in {src/n1,n1/n2,tgt/d1,d1/d2,d2/d3}
+    \draw[wire] (\a.east) -- ++(.48,0) |- (\b.east);
+  \draw[signal] (mem.east) -- ++(1.4,0) |- node[pos=.79,above,annotation] {$K,V$} (cross.west);
+  \node[annotation,anchor=west] at (mem.west |- out) {编码器层 $\times N$};
+  \node[annotation,anchor=east] at (7.6,5.3) {解码器层 $\times N$};
+\end{tikzpicture}
+\end{center}
+\detail{读图}{每列展示一个重复层的内部结构。交叉注意力的查询来自解码器，所有解码层共享同一份编码器记忆。图中省略 dropout 和批量维。}
+\source{原始 Transformer 采用后归一化。}{\href{https://arxiv.org/abs/1706.03762}{Vaswani 等，Attention Is All You Need，2017}}

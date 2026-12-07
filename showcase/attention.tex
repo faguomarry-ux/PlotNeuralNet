@@ -1,0 +1,22 @@
+\sheet{多头注意力内部的张量}{以自注意力为例，输入 $X\in\mathbb R^{L\times d}$。每个头都有独立的投影参数，图中展开其中一个头。}
+\begin{center}
+\begin{tikzpicture}
+  \node[tensor] (x) at (0,0) {序列表示 $X$};
+  \node[block] (q) at (4.5,2.05) {$Q_i=XW_i^Q$};
+  \node[block] (k) at (4.5,0) {$K_i=XW_i^K$};
+  \node[block] (v) at (4.5,-2.05) {$V_i=XW_i^V$};
+  \node[cond] (scores) at (9.5,1.05) {缩放点积 $+$ 可选掩码\\$Q_iK_i^\top/\sqrt{d_k}+M$};
+  \node[block] (weights) at (14.8,1.05) {逐行 softmax\\$A_i\in\mathbb R^{L\times L}$};
+  \node[merge] (head) at (14.8,-2.05) {加权求和\\$H_i=A_iV_i$};
+  \node[tensor] (out) at (9.5,-4.22) {拼接全部 $h$ 个头并投影\\$\operatorname{Concat}(H_1,\dots,H_h)W^O$};
+  \foreach \p in {q,k,v}\draw[wire] (x.east) -- (\p.west);
+  \foreach \p in {q,k}\draw[wire] (\p.east) -- (scores.west);
+  \draw[wire] (scores)--(weights);
+  \draw[wire] (weights)--(head);
+  \draw[wire] (v)--(head);
+  \draw[wire] (head.south) |- (out.east);
+\end{tikzpicture}
+\end{center}
+\detail{因果自注意力}{$M_{ij}=-\infty$ 屏蔽 $j>i$ 的位置。普通编码器自注意力可取 $M=0$，填充位置另行屏蔽。}
+\detail{交叉注意力}{令查询来自长度 $T$ 的解码序列，键和值来自长度 $S$ 的编码序列。每个头的注意力矩阵随之变为 $T\times S$。}
+\source{公式与上一页的三种注意力模块对应。}{\href{https://arxiv.org/abs/1706.03762}{Vaswani 等，2017，§3.2}}

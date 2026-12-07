@@ -1,0 +1,20 @@
+\sheet{Flow Matching 的训练与采样}{在训练图中找到 $v_\theta$，即可用前文的时间条件向量场网络替换该节点。采样时 ODE 求解器会在不同的 $(x,t)$ 上反复调用它。}
+\begin{center}
+\includegraphics[width=.94\linewidth,height=9.1cm,keepaspectratio]{examples/generative/flow-matching.png}
+\end{center}
+\detail{与架构图对照}{中间插值和速度目标来自训练样本。推断时网络接收当前状态和时间，从初始噪声出发生成轨迹。}
+\source{图由仓库模板生成。}{\path{templates/flow-matching.toml}}
+
+\sheet{DDPM 的训练与采样}{噪声预测器所在的方框可以展开成时间条件 U-Net。将干净样本按噪声日程扰动后，监督信号就是本次抽取的噪声。}
+\begin{center}
+\includegraphics[width=.94\linewidth,height=9.1cm,keepaspectratio]{examples/generative/diffusion-ddpm.png}
+\end{center}
+\detail{与架构图对照}{U-Net 的一次前向传播预测当前步的噪声。反向转移核结合预测结果和既定日程生成上一步状态。}
+\source{图由仓库模板生成。}{\path{templates/diffusion-ddpm.toml}}
+
+\sheet{薛定谔桥的拟合与采样}{上排交替施加端点边缘约束，下排从给定源分布出发，沿拟合后的正向扩散取得终点样本。}
+\begin{center}
+\includegraphics[width=.94\linewidth,height=9.1cm,keepaspectratio]{examples/generative/schrodinger-bridge.png}
+\end{center}
+\detail{与架构图对照}{时间条件网络可以参数化漂移。图中上排给出路径分布的 IPF 投影，实际训练还需选择数值离散与漂移估计方法。}
+\source{图由仓库模板生成。}{\path{templates/schrodinger-bridge.toml}}

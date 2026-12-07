@@ -1,0 +1,25 @@
+\sheet{DiT：在潜空间上运行 Transformer}{设潜变量 $z_t\in\mathbb R^{H\times W\times C}$，块边长为 $p$。把每个不重叠块映射成一个 $d$ 维 token，序列长度为 $N=HW/p^2$。}
+\begin{center}
+\begin{tikzpicture}[block/.append style={minimum width=3.65cm}]
+  \node[tensor] (z) at (0,1.7) {带噪潜变量 $z_t$};
+  \node[block] (patch) at (5,1.7) {分块投影 $+$ 位置编码\\$N\times d$};
+  \node[block] (stack) at (10,1.7) {DiT 块 $\times L$\\$N\times d$};
+  \node[tensor] (out) at (15.3,1.7) {条件归一化、投影、拼块\\$H\times W\times 2C$};
+  \node[cond] (c) at (5,-.25) {时间嵌入 $+$ 类别嵌入\\条件向量 $c$};
+  \foreach \a/\b in {z/patch,patch/stack,stack/out}\draw[wire] (\a)--(\b);
+  \draw[signal] (c.east) -| (stack.south);
+  \draw[signal] (c.south) -- ++(0,-.35) -| (out.south);
+  \node[annotation,anchor=west] at (-1.8,-1.9) {单个 adaLN-Zero 块};
+  \node[tensor] (h) at (0,-3.1) {输入 $h$};
+  \node[block] (attn) at (5,-3.1) {调制 LN $\to$ 多头注意力};
+  \node[merge] (a) at (10,-3.1) {门控残差 $h'$};
+  \node[block] (mlp) at (15.3,-3.1) {调制 LN $\to$ MLP};
+  \node[merge] (b) at (15.3,-5.05) {门控残差 $h''$};
+  \foreach \u/\v in {h/attn,attn/a,a/mlp,mlp/b}\draw[wire] (\u)--(\v);
+  \draw[wire] (h.north) -- ++(0,.42) -| (a.north);
+  \draw[wire] (a.south) |- (b.west);
+\end{tikzpicture}
+\end{center}
+\detail{条件注入}{每个块用 $c$ 产生两组缩放、平移和残差门。对分支 $F$，更新为 $h+\alpha(c)\odot F((1+\gamma(c))\odot\mathrm{LN}(h)+\beta(c))$。}
+\detail{输出通道}{图中采用论文的学习方差配置。最后一层为每个块预测 $p^2(2C)$ 个数，拼回噪声及方差参数。}
+\source{采用类别条件的 adaLN-Zero 变体。}{\href{https://arxiv.org/abs/2212.09748}{Peebles 与 Xie，Scalable Diffusion Models with Transformers，2023}}

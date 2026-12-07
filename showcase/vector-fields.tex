@@ -1,0 +1,19 @@
+\sheet{时间条件向量场：速度与漂移的网络接口}{对 $x_t\in\mathbb R^m$ 的低维问题，可以用一个残差 MLP 表示时间依赖的向量场。以下给出可替换的骨干结构，隐藏宽度为 $d$。}
+\begin{center}
+\begin{tikzpicture}
+  \node[tensor] (x) at (0,1.6) {状态 $x_t\in\mathbb R^m$};
+  \node[cond] (t) at (0,-.6) {时间 $t$};
+  \node[cond] (te) at (4.5,-.6) {正弦时间嵌入 $e(t)$};
+  \node[merge] (cat) at (9,1.6) {拼接 $[x_t,e(t)]$\\线性投影到 $\mathbb R^d$};
+  \node[block] (h) at (14.6,1.6) {残差 MLP 块 $\times L$\\$h\gets h+W_2\,\mathrm{SiLU}(W_1h+b_1)+b_2$};
+  \node[tensor] (read) at (14.6,-1.2) {线性读出 $\mathbb R^d\to\mathbb R^m$};
+  \draw[wire] (x)--(cat);\draw[signal] (t)--(te);\draw[signal] (te.east) -| (cat.south);
+  \draw[wire] (cat)--(h);\draw[wire] (h)--(read);
+  \node[block] (flow) at (6.0,-3.7) {Flow Matching\\速度 $v_\theta(x_t,t)$};
+  \node[cond] (drift) at (14.6,-3.7) {扩散薛定谔桥\\漂移 $b_\phi(x_t,t)$};
+  \draw[wire] (read.west) -| (flow.north);\draw[wire] (read)--(drift);
+\end{tikzpicture}
+\end{center}
+\detail{速度场}{在线性插值 $x_t=(1-t)z+ty$ 上，用 $y-z$ 作回归目标。采样器把网络输出作为 ODE 的右端项。}
+\detail{桥漂移}{正向与反向漂移可以使用同构、参数独立的网络。上图两个读出用途代表两种建模选择。参考扩散系数与布朗增量由 SDE 采样器处理。}
+\source{MLP 为本图册选用的低维示例。}{\href{https://arxiv.org/abs/2210.02747}{Flow Matching}\quad · \quad\href{https://arxiv.org/abs/2106.01357}{Diffusion Schrödinger Bridge}}

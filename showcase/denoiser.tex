@@ -1,0 +1,25 @@
+\sheet{扩散 U-Net：多尺度特征怎样汇合}{图示一个两次下采样的时间条件去噪器，采用同尺寸填充。编码端保留每级特征，解码端在对应分辨率按通道拼接。}
+\begin{center}
+\begin{tikzpicture}
+  \node[tensor] (x) at (0,2) {带噪图像 $x_t$};
+  \node[block] (e1) at (4.4,2) {编码残差块\\$H\times W$};
+  \node[block] (e2) at (4.4,-.25) {编码残差块\\$H/2\times W/2$};
+  \node[cond] (mid) at (8.6,-2.6) {瓶颈：残差块、注意力\\$H/4\times W/4$};
+  \node[merge] (d2) at (12.8,-.25) {拼接 $+$ 解码残差块\\$H/2\times W/2$};
+  \node[merge] (d1) at (12.8,2) {拼接 $+$ 解码残差块\\$H\times W$};
+  \node[tensor] (o) at (17.2,2) {卷积输出\\$\widehat\epsilon_\theta(x_t,t)$};
+  \draw[wire] (x)--(e1);
+  \draw[wire] (e1)--node[right,annotation]{下采样}(e2);
+  \draw[wire] (e2)--node[below left,annotation]{下采样}(mid);
+  \draw[wire] (mid)--node[below right,annotation]{上采样}(d2);
+  \draw[wire] (d2)--node[right,annotation]{上采样}(d1);
+  \draw[wire] (d1)--(o);
+  \foreach \u/\v in {e1/d1,e2/d2}\draw[signal] (\u)--node[above,annotation]{同尺度跳连}(\v);
+  \node[cond] (t) at (2.0,-4.55) {时间步 $t$};
+  \node[cond] (emb) at (8.6,-4.55) {正弦嵌入 $\to$ MLP};
+  \node[block] (res) at (15,-4.55) {投影并广播至残差块特征};
+  \draw[signal] (t)--(emb);\draw[signal] (emb)--(res);
+\end{tikzpicture}
+\end{center}
+\detail{一次调用}{输入与噪声预测具有相同的空间尺寸和通道数。反向采样的不同时间步复用同一套网络参数。块数、通道数及注意力所在分辨率可随实现调整。}
+\source{此图为简化结构示例。}{\href{https://arxiv.org/abs/2006.11239}{Ho 等，Denoising Diffusion Probabilistic Models，2020}}
