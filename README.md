@@ -2,9 +2,37 @@
 
 ## 项目来源与维护声明
 
-本仓库基于 HarisIqbal88 的 PlotNeuralNet，由 faguomarry-ux 独立维护。原项目提供用于绘制神经网络结构的 LaTeX/TikZ 图层、Python 接口和示例。本维护版在此基础上增加了面向 PINN、PDE 和计算流体力学的 TOML 渲染器、命令行工具及模板。[原项目](https://github.com/HarisIqbal88/PlotNeuralNet) · [当前维护仓库](https://github.com/faguomarry-ux/PlotNeuralNet)
+本仓库基于 HarisIqbal88 的 PlotNeuralNet，由 faguomarry-ux 独立维护。原项目提供用于绘制神经网络结构的 LaTeX/TikZ 图层、Python 接口和示例。本维护版增加了 TOML 渲染器和命令行工具，可绘制生成模型的训练与采样过程，也可绘制 PINN、PDE 和计算流体力学工作流。[原项目](https://github.com/HarisIqbal88/PlotNeuralNet) · [当前维护仓库](https://github.com/faguomarry-ux/PlotNeuralNet)
 
 原项目采用 MIT 许可证，版权署名为 `Copyright (c) 2018 HarisIqbal88`。引用原始绘图库时可使用上游发布的 DOI。[许可证](LICENSE) · [原项目 DOI](https://doi.org/10.5281/zenodo.2526396)
+
+## 生成模型图集
+
+| 模型与模板 | 图中展示的过程 | 方法来源 |
+| --- | --- | --- |
+| [Flow Matching](templates/flow-matching.toml) | 独立配对噪声与数据，在线性插值路径上回归速度，再从新噪声出发积分 ODE | [Lipman 等，ICLR 2023](https://arxiv.org/abs/2210.02747) |
+| [去噪扩散概率模型（DDPM）](templates/diffusion-ddpm.toml) | 在随机时间步加噪并训练噪声预测器，采样时从高斯先验开始逐步反向去噪 | [Ho 等，NeurIPS 2020](https://arxiv.org/abs/2006.11239) |
+| [薛定谔桥](templates/schrodinger-bridge.toml) | 给定参考扩散与两个端点分布，用迭代比例拟合（IPF）交替施加边缘约束，再沿拟合的正向 SDE 采样 | [De Bortoli 等，NeurIPS 2021](https://arxiv.org/abs/2106.01357) |
+
+![Flow Matching 的速度回归与 ODE 采样](examples/generative/flow-matching.png)
+
+<details>
+<summary>查看 DDPM 与薛定谔桥的流程图</summary>
+
+![DDPM 的噪声预测与反向采样](examples/generative/diffusion-ddpm.png)
+
+![薛定谔桥的端点投影与正向采样](examples/generative/schrodinger-bridge.png)
+
+</details>
+
+在仓库根目录运行以下命令即可复制模板并出图。将 `flow-matching` 换成 `diffusion-ddpm` 或 `schrodinger-bridge` 即可切换模型。
+
+```sh
+python -m plotneuralnet init flow-matching my_flow.toml
+python -m plotneuralnet render my_flow.toml -o output/my_flow
+```
+
+修改 TOML 中节点的 `symbol` 可替换框内的主公式。该字段使用 LaTeX 数学语法，省略两侧的 `$`。节点的 `column`、`row` 控制位置，`edges` 定义连线。[维护待办](TODO.md)
 
 ## Quick start
 

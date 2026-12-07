@@ -47,6 +47,8 @@ def _preamble(diagram: Diagram) -> str:
   pnn/solver/.style={{pnn/base, draw=pnnsecondary!80!black, fill=pnnsecondary!8}},
   pnn/data/.style={{pnn/base, draw=pnnprimary!60, fill=pnnprimary!5}},
   pnn/note/.style={{pnn/base, draw=pnnmuted!60, fill=pnnsoft}},
+  pnn/distribution/.style={{pnn/base, draw=pnnprimary!75, fill=pnnprimary!6}},
+  pnn/transition/.style={{pnn/base, draw=pnnphysics!75, fill=pnnphysics!7}},
   pnn/title/.style={{font=\sffamily\bfseries\Large, text=pnnink, align=left}},
   pnn/subtitle/.style={{font=\sffamily\small, text=pnnmuted, align=left}},
   pnn/group/.style={{rounded corners=7pt, draw=pnnmuted!35, dashed,
@@ -78,7 +80,11 @@ def _node_content(node: Node) -> str:
         "solver": r"$\circlearrowright$",
         "data": r"$\{\boldsymbol{x}_i,\boldsymbol{q}_i\}$",
         "note": r"$\star$",
+        "distribution": r"$\mathcal{P}(\mathcal{X})$",
+        "transition": r"$K_t$",
     }[node.kind]
+    if node.symbol:
+        icon = f"${node.symbol}$"
     subtitle = rf"\\[-1pt]{{\scriptsize\color{{pnnmuted}} {node.subtitle}}}" if node.subtitle else ""
     return rf"{badge}{{\color{{pnnprimary}}\large {icon}}}\\[3pt]{{\bfseries {node.title}}}{subtitle}"
 

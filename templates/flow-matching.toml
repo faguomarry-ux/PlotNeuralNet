@@ -1,0 +1,95 @@
+[diagram]
+title = 'Flow Matching'
+subtitle = "Conditional velocity regression on straight paths"
+theme = "ocean"
+column_gap = 6.6
+row_gap = 3.4
+
+[[nodes]]
+id = "pairs"
+kind = "distribution"
+title = "Draw independent endpoints"
+symbol = 'Z\sim\mathcal N(0,I),\quad Y\sim p_{\rm data}'
+subtitle = 'Draw a fresh pair for each training example.'
+column = 0
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "path"
+kind = "transition"
+title = "Interpolate at a random time"
+symbol = 'X_t=(1-t)Z+tY'
+subtitle = 'Draw $t\sim U(0,1)$ independently.'
+column = 1
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "velocity"
+kind = "network"
+title = "Fit the velocity field"
+symbol = '\min_\theta\,\mathbb E\|v_\theta(X_t,t)-(Y-Z)\|^2'
+subtitle = 'Regress the conditional path velocity.'
+column = 2
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "noise"
+kind = "distribution"
+title = "Draw fresh noise"
+symbol = 'X_0\sim\mathcal N(0,I)'
+subtitle = 'Start a new trajectory.'
+column = 0
+row = 1
+width = 5.4
+
+[[nodes]]
+id = "ode"
+kind = "solver"
+title = "Integrate the learned ODE"
+symbol = '\dot X_t=v_\theta(X_t,t)'
+subtitle = 'Solve forward from $t=0$ to $t=1$.'
+column = 1
+row = 1
+width = 5.4
+
+[[nodes]]
+id = "sample"
+kind = "samples"
+title = "Read the endpoint"
+symbol = 'X_1'
+subtitle = 'One generated data sample.'
+column = 2
+row = 1
+width = 5.4
+
+[[edges]]
+from = "pairs"
+to = "path"
+
+[[edges]]
+from = "path"
+to = "velocity"
+
+[[edges]]
+from = "noise"
+to = "ode"
+
+[[edges]]
+from = "ode"
+to = "sample"
+
+[[edges]]
+from = "velocity"
+to = "ode"
+style = "feedback"
+
+[[groups]]
+title = "Training"
+nodes = ["pairs", "path", "velocity"]
+
+[[groups]]
+title = "Sampling"
+nodes = ["noise", "ode", "sample"]

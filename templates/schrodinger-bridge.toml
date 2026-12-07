@@ -1,0 +1,102 @@
+[diagram]
+title = "Schrödinger bridge"
+subtitle = "Iterative proportional fitting (IPF) on diffusion paths"
+theme = "ocean"
+column_gap = 6.6
+row_gap = 3.4
+
+[[nodes]]
+id = "reference"
+kind = "distribution"
+title = "Choose a reference diffusion"
+symbol = 'P^{(0)}=R'
+subtitle = 'Minimize $\mathrm{KL}(P\|R)$ subject to both marginals.'
+column = 0
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "terminal"
+kind = "transition"
+title = "Impose the terminal marginal"
+symbol = 'P^{(2k+1)}_1=\rho_1'
+subtitle = 'Retain the previous backward dynamics.'
+column = 1
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "initial"
+kind = "transition"
+title = "Impose the initial marginal"
+symbol = 'P^{(2k+2)}_0=\rho_0'
+subtitle = 'Retain the previous forward dynamics.'
+column = 2
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "source"
+kind = "distribution"
+title = "Draw a source sample"
+symbol = 'X_0\sim\rho_0'
+subtitle = 'Choose the forward sampling direction.'
+column = 0
+row = 1
+width = 5.4
+
+[[nodes]]
+id = "bridge"
+kind = "solver"
+title = "Simulate the fitted diffusion"
+symbol = 'dX_t=b^+(X_t,t)\,dt+\sigma\,dW_t'
+subtitle = 'Use the fitted forward drift and reference noise.'
+column = 1
+row = 1
+width = 5.4
+
+[[nodes]]
+id = "target"
+kind = "samples"
+title = "Read the transported sample"
+symbol = 'X_1'
+subtitle = 'Its law approximates $\rho_1$.'
+column = 2
+row = 1
+width = 5.4
+
+[[edges]]
+from = "reference"
+to = "terminal"
+
+[[edges]]
+from = "terminal"
+to = "initial"
+route = "bend-left"
+
+[[edges]]
+from = "initial"
+to = "terminal"
+style = "feedback"
+route = "bend-left"
+
+[[edges]]
+from = "source"
+to = "bridge"
+
+[[edges]]
+from = "bridge"
+to = "target"
+
+[[edges]]
+from = "initial"
+to = "bridge"
+style = "feedback"
+
+[[groups]]
+title = "Fit the bridge by alternating endpoint projections"
+nodes = ["reference", "terminal", "initial"]
+
+[[groups]]
+title = "Sample from the fitted bridge"
+nodes = ["source", "bridge", "target"]

@@ -1,0 +1,95 @@
+[diagram]
+title = 'Denoising diffusion (DDPM)'
+subtitle = "Discrete time with a noise-prediction network"
+theme = "sunset"
+column_gap = 6.6
+row_gap = 3.4
+
+[[nodes]]
+id = "draw"
+kind = "distribution"
+title = "Draw data and noise"
+symbol = 'X_0\sim p_{\rm data},\quad \epsilon\sim\mathcal N(0,I)'
+subtitle = 'Choose $t$ uniformly from $1,\ldots,T$.'
+column = 0
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "corrupt"
+kind = "transition"
+title = "Apply forward noise"
+symbol = 'X_t=\sqrt{\bar\alpha_t}X_0+\sqrt{1-\bar\alpha_t}\,\epsilon'
+subtitle = '$\bar\alpha_t=\prod_{s=1}^t(1-\beta_s)$'
+column = 1
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "predict"
+kind = "network"
+title = "Fit a noise predictor"
+symbol = '\min_\theta\,\mathbb E\|\epsilon-\epsilon_\theta(X_t,t)\|^2'
+subtitle = 'Predict the noise used in this draw.'
+column = 2
+row = 0
+width = 5.4
+
+[[nodes]]
+id = "prior"
+kind = "distribution"
+title = "Initialize the reverse chain"
+symbol = 'X_T\sim\mathcal N(0,I)'
+subtitle = 'Start from the Gaussian prior.'
+column = 0
+row = 1
+width = 5.4
+
+[[nodes]]
+id = "reverse"
+kind = "transition"
+title = "Apply the reverse kernel"
+symbol = 'X_{t-1}\sim p_\theta(\cdot\mid X_t)'
+subtitle = 'Use $\epsilon_\theta$ in the mean, for $t=T,\ldots,1$.'
+column = 1
+row = 1
+width = 5.4
+
+[[nodes]]
+id = "sample"
+kind = "samples"
+title = "Read the clean sample"
+symbol = 'X_0'
+subtitle = 'Output the last denoised state.'
+column = 2
+row = 1
+width = 5.4
+
+[[edges]]
+from = "draw"
+to = "corrupt"
+
+[[edges]]
+from = "corrupt"
+to = "predict"
+
+[[edges]]
+from = "prior"
+to = "reverse"
+
+[[edges]]
+from = "reverse"
+to = "sample"
+
+[[edges]]
+from = "predict"
+to = "reverse"
+style = "feedback"
+
+[[groups]]
+title = "Training"
+nodes = ["draw", "corrupt", "predict"]
+
+[[groups]]
+title = "Ancestral sampling"
+nodes = ["prior", "reverse", "sample"]

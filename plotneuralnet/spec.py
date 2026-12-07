@@ -18,6 +18,7 @@ class Node:
     width: float = 3.2
     height: float = 1.45
     badge: str = ""
+    symbol: str = ""
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,7 @@ class Diagram:
 
 VALID_KINDS = {
     "domain", "samples", "network", "field", "operator", "loss",
-    "parameter", "solver", "data", "note",
+    "parameter", "solver", "data", "note", "distribution", "transition",
 }
 VALID_EDGE_STYLES = {"flow", "physics", "data", "gradient", "feedback"}
 VALID_ROUTES = {"straight", "bend-left", "bend-right", "orthogonal"}
@@ -95,6 +96,7 @@ def load_spec(path: str | Path) -> Diagram:
             width=float(item.get("width", 3.2)),
             height=float(item.get("height", 1.45)),
             badge=str(item.get("badge", "")),
+            symbol=str(item.get("symbol", "")),
         ))
 
     if not nodes:

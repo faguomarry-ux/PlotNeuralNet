@@ -93,12 +93,16 @@ def command_init(args: argparse.Namespace) -> int:
 def command_list(_: argparse.Namespace) -> int:
     for path in sorted(TEMPLATES.glob("*.toml")):
         spec = load_spec(path)
-        print(f"{path.stem:22} {spec.title}")
+        try:
+            print(f"{path.stem:22} {spec.title}")
+        except UnicodeEncodeError:
+            # A redirected Windows console may only support the active code page.
+            print(path.stem)
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="pnn", description="Modern PlotNeuralNet for PINNs and scientific ML")
+    parser = argparse.ArgumentParser(prog="pnn", description="Draw generative models, PINNs and scientific ML workflows")
     parser.add_argument("--version", action="version", version="%(prog)s 2.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
 
