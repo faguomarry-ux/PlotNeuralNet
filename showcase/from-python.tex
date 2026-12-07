@@ -1,0 +1,16 @@
+\sheet{从模型定义生成编码块结构图}{左图直接取自随机初始化的 PyTorch 编码块。修改 Python 的前向函数并重新导出，即可更新模块与张量依赖。}
+\noindent
+\begin{minipage}[c]{.43\linewidth}
+\centering
+\resizebox{!}{10.8cm}{\input{showcase/generated/encoder}}
+\end{minipage}\hfill
+\begin{minipage}[c]{.53\linewidth}
+\detail{网络定义}{输入为词元序列。模型先做 LayerNorm，再把同一张量作为注意力的查询、键和值。取回注意力输出后，与输入做第一次残差相加。}
+\medskip
+\detail{第二条残差}{前馈分支包含 LayerNorm 和两层线性映射，中间使用 GELU。右侧绕行的长边保留了两次相加各自的捷径。}
+\medskip
+\detail{图的粒度}{本页导出深度为 1，前馈网络显示为一个 Sequential 节点。去掉深度限制便可展开其中的 Linear、GELU、Linear。}
+\medskip
+\detail{复用方式}{模型定义在 \path{examples/architecture/encoder.py}。导出器生成标准 TikZ 片段，正文只需使用 \texttt{\string\input} 引入。}
+\end{minipage}
+\source{本图采用前归一化，与前文原始 Transformer 的后归一化配置不同。}{\path{showcase/generated/encoder.tex}}

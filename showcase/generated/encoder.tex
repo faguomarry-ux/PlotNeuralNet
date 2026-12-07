@@ -1,0 +1,32 @@
+\begin{tikzpicture}[font=\sffamily\small,>=stealth,
+pnnbox/.style={rounded corners=2pt,align=center,inner sep=3pt,minimum width=4.35cm,minimum height=1.34cm}]
+\node[align=center] at (0,1.6) {\bfseries EncoderBlock\\\scriptsize Data dependencies};
+% tokens: tokens |  | inputs=() | args=(), kwargs={}
+\node[pnnbox,draw=blue!70!black,fill=blue!6] (pnn0) at (0.00,0.00) {{tokens}};
+% attn_norm: LayerNorm | attn_norm: (64,), eps=1e-05, elementwise_affine=True | inputs=('tokens',) | args=(tokens,), kwargs={}
+\node[pnnbox,draw=teal!70!black,fill=teal!6] (pnn1) at (0.00,-2.25) {{LayerNorm}\\[-1pt]{\scriptsize attn\_norm: (64,), eps=1e-05,}\\{\scriptsize elementwise\_affine=True}};
+% attn: MultiheadAttention | attn: d=64, heads=4 {'need_weights': False} | inputs=('attn_norm',) | args=(attn_norm, attn_norm, attn_norm), kwargs={'need_weights': False}
+\node[pnnbox,draw=teal!70!black,fill=teal!6] (pnn2) at (0.00,-4.50) {{MultiheadAttention}\\[-1pt]{\scriptsize attn: d=64, heads=4}\\{\scriptsize \{'need\_weights': False\}}};
+% getitem: getitem | (attn, 0) | inputs=('attn',) | args=(attn, 0), kwargs={}
+\node[pnnbox,draw=teal!70!black,fill=teal!6] (pnn3) at (0.00,-6.75) {{getitem}\\[-1pt]{\scriptsize (attn, 0)}};
+% add: add | (tokens, getitem) | inputs=('tokens', 'getitem') | args=(tokens, getitem), kwargs={}
+\node[pnnbox,draw=teal!70!black,fill=teal!6] (pnn4) at (0.00,-9.00) {{add}\\[-1pt]{\scriptsize (tokens, getitem)}};
+% ffn_norm: LayerNorm | ffn_norm: (64,), eps=1e-05, elementwise_affine=True | inputs=('add',) | args=(add,), kwargs={}
+\node[pnnbox,draw=teal!70!black,fill=teal!6] (pnn5) at (0.00,-11.25) {{LayerNorm}\\[-1pt]{\scriptsize ffn\_norm: (64,), eps=1e-05,}\\{\scriptsize elementwise\_affine=True}};
+% ffn: Sequential | ffn: 3 modules | inputs=('ffn_norm',) | args=(ffn_norm,), kwargs={}
+\node[pnnbox,draw=teal!70!black,fill=teal!6] (pnn6) at (0.00,-13.50) {{Sequential}\\[-1pt]{\scriptsize ffn: 3 modules}};
+% add_1: add | (add, ffn) | inputs=('add', 'ffn') | args=(add, ffn), kwargs={}
+\node[pnnbox,draw=teal!70!black,fill=teal!6] (pnn7) at (0.00,-15.75) {{add}\\[-1pt]{\scriptsize (add, ffn)}};
+% output: output |  | inputs=('add_1',) | args=(add_1,), kwargs={}
+\node[pnnbox,draw=blue!70!black,fill=blue!6] (pnn8) at (0.00,-18.00) {{output}};
+\draw[->,draw=black!68] (pnn0.south) -- (pnn1.north);
+\draw[->,draw=black!68] (pnn1.south) -- (pnn2.north);
+\draw[->,draw=black!68] (pnn2.south) -- (pnn3.north);
+\draw[->,draw=black!68] (pnn0.south) |- (2.70,-0.94) -- (2.70,-8.06) -| (pnn4.north);
+\draw[->,draw=black!68] (pnn3.south) -- (pnn4.north);
+\draw[->,draw=black!68] (pnn4.south) -- (pnn5.north);
+\draw[->,draw=black!68] (pnn5.south) -- (pnn6.north);
+\draw[->,draw=black!68] (pnn4.south) |- (3.05,-9.94) -- (3.05,-14.81) -| (pnn7.north);
+\draw[->,draw=black!68] (pnn6.south) -- (pnn7.north);
+\draw[->,draw=black!68] (pnn7.south) -- (pnn8.north);
+\end{tikzpicture}

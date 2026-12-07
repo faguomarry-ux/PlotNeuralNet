@@ -2,6 +2,8 @@
 
 ## 已完成
 
+- [x] 通过一套 Python 结构表示和 TikZ 输出支持手工图、未训练 PyTorch 模型和 ONNX，并将自动生成的编码块插入主图册。
+
 - [x] 用 `main.tex` 和独立 TeX 板块编排网络结构图册，展开 Transformer、多头注意力、DiT、扩散 U-Net 与时间条件向量场。
 - [x] Flow Matching 的直线条件路径、速度回归与 ODE 采样模板。
 - [x] DDPM 的离散加噪、噪声预测与反向采样模板。

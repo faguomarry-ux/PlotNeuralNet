@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import importlib
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
 from .spec import load_spec
+from .architecture import Architecture, render_architecture
+from .model_import import from_onnx, from_torch
 from .tikz import render_tex
 
 
@@ -101,10 +105,61 @@ def command_list(_: argparse.Namespace) -> int:
     return 0
 
 
+def command_architecture(args: argparse.Namespace) -> int:
+    if args.source.lower().endswith(".onnx"):
+        if args.depth is not None or args.view != "auto" or args.kwargs != "{}" or args.submodule:
+            raise ValueError("ONNX takes a file path; Python model options do not apply")
+        graph = from_onnx(args.source)
+    else:
+        module_name, sep, factory_name = args.source.partition(":")
+        if not sep or not module_name or not factory_name:
+            raise ValueError("Use a Python module:factory or the path to an ONNX model")
+        kwargs = json.loads(args.kwargs)
+        if not isinstance(kwargs, dict):
+            raise ValueError("--kwargs must be a JSON object")
+        sys.path.insert(0, str(Path(args.project_root).resolve()))
+        try:
+            factory = getattr(importlib.import_module(module_name), factory_name)
+            model = factory(**kwargs)
+            if isinstance(model, Architecture):
+                if args.depth is not None or args.view != "auto" or args.submodule:
+                    raise ValueError("Module view, depth and submodule apply only to PyTorch")
+                graph = model
+            else:
+                if args.submodule:
+                    model = model.get_submodule(args.submodule)
+                graph = from_torch(model, view=args.view, depth=args.depth)
+        except (ImportError, AttributeError, TypeError) as exc:
+            raise ValueError(f"{args.source}: {exc}") from exc
+        finally:
+            sys.path.pop(0)
+    if graph.diagnostic:
+        print(f"{graph.diagnostic}\nExporting registered module hierarchy.", file=sys.stderr)
+    source = render_architecture(graph, fragment=args.fragment)
+    destination = Path(args.output)
+    if destination.suffix.lower() != ".tex":
+        raise ValueError("--output must name a .tex file")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(source, encoding="utf-8")
+    print(f"{graph.view}: {len(graph.layers)} nodes -> {destination}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pnn", description="Draw generative models, PINNs and scientific ML workflows")
     parser.add_argument("--version", action="version", version="%(prog)s 2.0.0")
     commands = parser.add_subparsers(dest="command", required=True)
+
+    architecture = commands.add_parser("architecture", help="export a Python model or ONNX graph to editable TikZ")
+    architecture.add_argument("source", help="importable module:factory, or path to an ONNX file")
+    architecture.add_argument("-o", "--output", required=True, help="destination .tex file")
+    architecture.add_argument("--fragment", action="store_true", help="emit a tikzpicture for LaTeX input")
+    architecture.add_argument("--project-root", default=".", help="Python import root of the model project")
+    architecture.add_argument("--kwargs", default="{}", help="model factory arguments as a JSON object")
+    architecture.add_argument("--view", choices=("auto", "graph", "modules"), default="auto")
+    architecture.add_argument("--depth", type=int, help="treat PyTorch modules at this depth as leaves")
+    architecture.add_argument("--submodule", help="export a named PyTorch submodule in isolation")
+    architecture.set_defaults(func=command_architecture)
 
     render = commands.add_parser("render", help="render TOML to TeX/PDF/SVG/PNG")
     render.add_argument("spec", help="input TOML specification")

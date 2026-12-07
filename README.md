@@ -6,6 +6,43 @@
 
 原项目采用 MIT 许可证，版权署名为 `Copyright (c) 2018 HarisIqbal88`。引用原始绘图库时可使用上游发布的 DOI。[许可证](LICENSE) · [原项目 DOI](https://doi.org/10.5281/zenodo.2526396)
 
+## 从 Python 项目生成网络结构 TeX
+
+所有结构共用 `Architecture`（一张图）、`Layer`（一次调用或一个模块）和一个 TikZ 渲染器。卷积、残差、注意力、拼接及自定义算子都由节点及其输入依赖表达。模型名无需登记。安装到已有模型的 Python 环境时，在本仓库运行 `python -m pip install -e .`；导入 PyTorch 或 ONNX 需要相应的库，也可分别选择安装 `".[torch]"` 或 `".[onnx]"`。
+
+| 输入 | 入口 | 图的含义 |
+| --- | --- | --- |
+| 项目中的 PyTorch 模型类或工厂 | `architecture 包.模块:工厂` 或 `from_torch(model)` | FX 记录前向调用的依赖，包括函数、方法、重复调用、分支和汇合 |
+| ONNX 文件 | `architecture model.onnx` 或 `from_onnx(path)` | 读取顶层算子、命名张量和已有输入输出形状；权重并入算子说明，控制流子图保留为一个算子 |
+| 其他框架或手工抽象 | Python 工厂返回 `Architecture` | 通过 `Layer.inputs` 明确指定依赖，可省略框架安装 |
+
+**直接使用现有项目。** 下例用仓库内的未训练编码块演示。对自己的项目，把 `--project-root` 换成 Python 的导入根目录，把 `encoder:EncoderBlock` 换成模型构造函数。构造器需要参数时用 `--kwargs` 传入 JSON 对象。导入会执行项目的模块代码和构造函数，应选用只构建模型的入口。
+
+```sh
+python -m plotneuralnet architecture encoder:EncoderBlock --project-root examples/architecture --view graph --depth 1 --fragment -o showcase/generated/encoder.tex
+python -m plotneuralnet architecture torchvision.models:resnet18 --depth 1 -o output/resnet.tex
+python -m plotneuralnet architecture model.onnx -o output/model.tex
+```
+
+默认生成可用 XeLaTeX 独立编译的文档。`--fragment` 只输出 `tikzpicture`，可在加载 TikZ 的主文件中直接 `\input`。示例的可编辑源码与实际生成结果：[编码块定义](examples/architecture/encoder.py) · [生成的 TeX](showcase/generated/encoder.tex) · [图册插入位置](showcase/from-python.tex)。
+
+**控制粒度和追踪行为。** `--depth 1` 将直接子模块折叠为单个调用节点。`--submodule layer1.0` 可单独展开指定模块。`--view graph` 要求成功追踪；`--view auto` 在追踪失败时报告原因并返回模块包含关系；`--view modules` 直接绘制包含关系。FX 使用模型当前模式，无需训练、检查点或样例张量。依赖数据值的控制流可能无法符号追踪。连接线合并相同来源的依赖，TeX 源码的节点注释保留调用参数或 ONNX 张量端口，未知的中间张量尺寸留空。[PyTorch FX 文档](https://docs.pytorch.org/docs/stable/fx.html)
+
+**以相同方式描述自定义网络。** 下面的工厂仅使用本项目和 Python 标准库，输出的三个节点及跳连采取相同的布局规则。
+
+```python
+from plotneuralnet import Architecture, Layer
+
+def build():
+    return Architecture("Residual MLP", (
+        Layer("x", "Input", role="input"),
+        Layer("h", "MLP", ("x",), detail="64 -> 128 -> 64"),
+        Layer("y", "Residual sum", ("x", "h"), role="output"),
+    ))
+```
+
+将代码存为 `my_model.py` 后运行 `python -m plotneuralnet architecture my_model:build -o output/mlp.tex`。在 Python 中也可直接调用 `render_architecture(build(), fragment=True)` 获取字符串。
+
 ## TeX 网络结构图册
 
 图册从 Transformer 的残差连接、交叉注意力和单头张量运算开始，随后展开 DiT、扩散 U-Net 与时间条件向量场，并收录经典 CNN、PINN 和生成模型工作流。[阅读 PDF](main.pdf) · [主文件](main.tex) · [分节源码](showcase/)

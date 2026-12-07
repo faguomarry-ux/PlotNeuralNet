@@ -15,6 +15,10 @@ keywords = ["tikz", "pinn", "scientific-machine-learning", "cfd", "pde"]
 [project.scripts]
 pnn = "plotneuralnet.cli:main"
 
+[project.optional-dependencies]
+torch = ["torch>=2"]
+onnx = ["onnx>=1.14"]
+
 [tool.setuptools]
 packages = ["plotneuralnet"]
 
