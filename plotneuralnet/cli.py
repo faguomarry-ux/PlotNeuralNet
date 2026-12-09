@@ -10,14 +10,18 @@ import shutil
 import subprocess
 import sys
 
+from . import __version__
 from .spec import load_spec
 from .architecture import Architecture, render_architecture
 from .model_import import from_onnx, from_torch
 from .tikz import render_tex
 
 
-ROOT = Path(__file__).resolve().parent.parent
-TEMPLATES = ROOT / "templates"
+PACKAGE = Path(__file__).resolve().parent
+# Wheels install the TOML files under the package; checkouts keep their public paths.
+TEMPLATES = PACKAGE / "templates"
+if not TEMPLATES.is_dir():
+    TEMPLATES = PACKAGE.parent / "templates"
 FORMATS = ("tex", "pdf", "svg", "png")
 
 
@@ -147,7 +151,7 @@ def command_architecture(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="pnn", description="Draw generative models, PINNs and scientific ML workflows")
-    parser.add_argument("--version", action="version", version="%(prog)s 2.0.0")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     architecture = commands.add_parser("architecture", help="export a Python model or ONNX graph to editable TikZ")

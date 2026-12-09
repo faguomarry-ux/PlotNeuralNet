@@ -20,5 +20,9 @@ torch = ["torch>=2"]
 onnx = ["onnx>=1.14"]
 
 [tool.setuptools]
-packages = ["plotneuralnet"]
+packages = ["plotneuralnet", "plotneuralnet.templates"]
+package-dir = { "plotneuralnet.templates" = "templates" }
+
+[tool.setuptools.package-data]
+"plotneuralnet.templates" = ["*.toml"]
 

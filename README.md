@@ -1,5 +1,7 @@
 # PlotNeuralNet Modern
 
+[项目手册](docs/README.md) · [模型结构导出](docs/architecture.md) · [工作流与图册](docs/diagrams.md) · [构建与发行](docs/release.md)
+
 ## 项目来源与维护声明
 
 本仓库基于 HarisIqbal88 的 PlotNeuralNet，由 faguomarry-ux 独立维护。原项目提供用于绘制神经网络结构的 LaTeX/TikZ 图层、Python 接口和示例。本维护版增加了 TOML 渲染器和命令行工具，可绘制生成模型的训练与采样过程，也可绘制 PINN、PDE 和计算流体力学工作流。[原项目](https://github.com/HarisIqbal88/PlotNeuralNet) · [当前维护仓库](https://github.com/faguomarry-ux/PlotNeuralNet)
